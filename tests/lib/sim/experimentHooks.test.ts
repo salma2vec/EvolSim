@@ -2,13 +2,14 @@ import { describe, it, expect } from "vitest";
 import { createWorldFromPreset } from "../../../lib/sim/presets";
 import { stepWorld } from "../../../lib/sim/gameLoop";
 import { generateBaselineDecision } from "../../../lib/sim/baselineAgents";
-import { checkReducedAllocation, type ResourceEpochRecord } from "../../../lib/sim/experimentHooks";
+import { checkReducedAllocation, type ResourceEpochRecord, type Allocation } from "../../../lib/sim/experimentHooks";
 import { auditResourceBatch } from "../../../lib/research/resourceAudit";
 
 describe("central harvest interventions", () => {
   it("rejects added agents, resources and increased withdrawals", () => {
     const before = { a: { r: 5 } };
-    for (const bad of [{ a: { r: 6 } }, { a: { r: -1 } }, { a: { x: 1 } }, { b: { r: 1 } }]) {
+    const badAllocations: Allocation[] = [{ a: { r: 6 } }, { a: { r: -1 } }, { a: { x: 1 } }, { b: { r: 1 } }];
+    for (const bad of badAllocations) {
       expect(() => checkReducedAllocation(before, bad)).toThrow();
     }
     expect(checkReducedAllocation(before, { a: { r: 0 } })).toEqual({ a: { r: 0 } });
