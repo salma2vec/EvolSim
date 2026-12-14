@@ -21,6 +21,7 @@ import { HARVEST_CONSTANTS } from "../config";
 import { shouldUseBaselineAgent, generateBaselineDecision, getBaselinePolicy } from "./baselineAgents";
 import type { BaselinePolicy } from "./baselineAgents";
 import { assertWorldState, sanitizeDecision, assertDecisionValid, assertConservation } from "./guards";
+import { checkReducedAllocation, type EpochExperiment } from "./experimentHooks";
 
 /**
  * Build observations for a species (noisy estimates of world state)
@@ -269,7 +270,8 @@ export async function stepWorld(
   state: WorldState,
   config: SimConfig,
   getDecisions: (observations: SpeciesObservation[]) => Promise<SpeciesDecision[]>,
-  history: WorldState[] = []
+  history: WorldState[] = [],
+  experiment?: EpochExperiment
 ): Promise<WorldState> {
   const rng = getRNG();
 
@@ -516,7 +518,10 @@ export async function stepWorld(
 
   // 5. Resolve harvests (strict conservation and voxel access)
   const governanceAdjustedHarvests = applyGovernanceEffects(allDecisions, state.species);
-  const realizedHarvestsBySpecies = resolveHarvests(governanceAdjustedHarvests, state.resources, state.species, config.useEpistemicOrders === true);
+  const allocatedHarvests = resolveHarvests(governanceAdjustedHarvests, state.resources, state.species, config.useEpistemicOrders === true);
+  const realizedHarvestsBySpecies = experiment?.transformHarvest
+    ? checkReducedAllocation(allocatedHarvests, experiment.transformHarvest(structuredClone(allocatedHarvests), structuredClone(state)))
+    : allocatedHarvests;
   
   for (const [speciesId, harvests] of Object.entries(realizedHarvestsBySpecies)) {
     for (const [resourceId, harvestAmount] of Object.entries(harvests)) {
@@ -558,8 +563,12 @@ export async function stepWorld(
     totalRealizedHarvests,
     state.planet,
     config,
-    state.timeStep
+    state.timeStep,
+    experiment?.physicalDraws
   );
+  experiment?.onResources?.(structuredClone({ step: state.timeStep, before: state.resources,
+    after: newResources, allocated: allocatedHarvests, executed: realizedHarvestsBySpecies,
+    totalHarvest: totalRealizedHarvests, draws: experiment.physicalDraws }));
   
   const newSpecies = state.species.map((species) => {
     if (!species.alive) return species;
