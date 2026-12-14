@@ -20,6 +20,7 @@ import { useEffect, useState } from "react";
 import { useSimStore } from "@/lib/store";
 import { createWorldFromPreset } from "@/lib/sim/presets";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import Link from "next/link";
 
 export default function Home() {
   const { setState, setHistory, setRunMetadata, currentState } = useSimStore();
@@ -48,6 +49,7 @@ export default function Home() {
                 <h1 className="text-xs font-mono uppercase tracking-[0.2em] opacity-40 text-foreground/60">Scientific Instrument</h1>
                 <h2 className="text-4xl md:text-6xl font-serif uppercase tracking-tight leading-none">The Third Pillar</h2>
                 <p className="text-xs opacity-60">Seeded baseline simulation · no model calls</p>
+                <Link href="/research" className="inline-block text-xs underline underline-offset-4">Explore the paired resource-intervention study</Link>
               </div>
               <div className="flex flex-col items-end gap-4 w-full md:w-auto">
                 <div className="flex items-center gap-3 flex-wrap">

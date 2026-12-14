@@ -64,3 +64,6 @@ docs/superpowers/
 *.p12
 *.pfx
 .gstack/
+/local-runs/
+/test-results/
+/playwright-report/

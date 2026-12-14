@@ -23,6 +23,26 @@ jobs:
       - run: npm audit --audit-level=low
       - run: npm test
       - run: npx tsc --noEmit
+      - run: npm run intervention:replay -- results/intervention-reference
+      - run: npm run intervention:run -- --output local-runs/intervention-smoke --smoke
+      - run: npm run intervention:replay -- local-runs/intervention-smoke
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: npm ci
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+      - run: npm run test:browser
+        env:
+          CI: "true"

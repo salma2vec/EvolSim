@@ -18,11 +18,14 @@
     "causal:replay": "tsx scripts/audit-causal-response.ts --replay",
     "causal:run": "tsx scripts/run-causal-response.ts",
     "causal:replay-panel": "tsx scripts/replay-causal-response.ts",
-    "causal:v2:replay": "tsx scripts/causal-v2-pretest.ts replay results/causal-v2-pretest.json"
+    "causal:v2:replay": "tsx scripts/causal-v2-pretest.ts replay results/causal-v2-pretest.json",
+    "intervention:run": "node --import tsx scripts/intervention-panel.ts run",
+    "intervention:replay": "node --import tsx scripts/intervention-panel.ts replay",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "lucide-react": "^0.344.0",
-    "next": "15.5.27",
+    "next": "15.5.29",
     "openai": "^6.10.0",
     "react": "^18",
     "react-dom": "^18",
@@ -30,17 +33,18 @@
     "zustand": "^4.5.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.61.1",
+    "@tailwindcss/postcss": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^18",
     "@types/react-dom": "^18",
+    "@vitest/coverage-v8": "4.1.12",
     "postcss": "^8",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5",
-    "@tailwindcss/postcss": "4.3.3",
-    "vitest": "4.1.11",
-    "@vitest/coverage-v8": "4.1.11",
-    "vite": "7.3.7"
+    "vite": "7.3.7",
+    "vitest": "4.1.12"
   },
   "engines": {
     "node": ">=22.12.0"
