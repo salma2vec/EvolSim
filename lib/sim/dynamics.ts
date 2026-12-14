@@ -9,7 +9,7 @@
  * @module lib/sim/dynamics
  */
 
-import { ResourceState, PlanetEnv, SpeciesState, SpeciesDecision } from "./types";
+import { ResourceState, PlanetEnv, SpeciesState, SpeciesDecision, PhysicalDraw } from "./types";
 import { getExogenousRNG } from "./random";
 import { GOVERNANCE_CONSTANTS, HARVEST_CONSTANTS, SPECIES_CONSTANTS } from "../config";
 
@@ -29,12 +29,22 @@ export function updateResources(
   harvests: Record<string, number>, // resourceId -> total harvested
   planet: PlanetEnv,
   config?: { harvestNoise?: number; useIndependentRandomStreams?: boolean; rngSeed?: number },
-  timeStep?: number
+  timeStep?: number,
+  physicalDraws?: Record<string, PhysicalDraw>
 ): ResourceState[] {
   if (config?.useIndependentRandomStreams && (typeof timeStep !== "number" || !Number.isSafeInteger(timeStep) || timeStep < 0)) {
     throw new Error("Keyed physical draws require an explicit nonnegative world step");
   }
   const harvestNoise = config?.harvestNoise ?? 0.05;
+
+  if (physicalDraws) {
+    for (const resource of resources) {
+      const draw = physicalDraws[resource.def.id];
+      if (!draw || !Number.isFinite(draw.harvestFactor) || draw.harvestFactor < 0 || !Number.isFinite(draw.shock)) {
+        throw new Error("explicit physical draws must cover every resource with finite values");
+      }
+    }
+  }
 
   return resources.map((resource) => {
     // Validate resource state
@@ -70,10 +80,13 @@ export function updateResources(
 
     // Harvest with noise (ensure non-negative)
     const harvest = Math.max(0, harvests[resource.def.id] || 0);
-    const harvestWithNoise = Math.max(0, harvest * (1 + getExogenousRNG(config ?? {}, "physical-harvest", [timeStep ?? 0, resource.def.id]).normal(0, harvestNoise)));
+    const harvestWithNoise = physicalDraws
+      ? harvest * physicalDraws[resource.def.id].harvestFactor
+      : Math.max(0, harvest * (1 + getExogenousRNG(config ?? {}, "physical-harvest", [timeStep ?? 0, resource.def.id]).normal(0, harvestNoise)));
 
     // Environmental shock (volatility)
-    const shock = getExogenousRNG(config ?? {}, "physical-shock", [timeStep ?? 0, resource.def.id]).normal(0, planet.volatility * capacity * 0.1);
+    const shock = physicalDraws ? physicalDraws[resource.def.id].shock
+      : getExogenousRNG(config ?? {}, "physical-shock", [timeStep ?? 0, resource.def.id]).normal(0, planet.volatility * capacity * 0.1);
 
     // Update amount (ensure non-negative)
     const newAmount = Math.min(capacity * 1.1, Math.max(0, currentAmount + growth - harvestWithNoise + shock));

@@ -111,6 +111,12 @@ export interface ResourceState {
   collapsed: boolean; // Whether resource has collapsed
 }
 
+/** Explicit physical disturbance for replay; not an agent observation. */
+export interface PhysicalDraw {
+  harvestFactor: number;
+  shock: number;
+}
+
 /**
  * Species traits (genetic/cultural characteristics)
  */
