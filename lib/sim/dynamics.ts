@@ -367,5 +367,24 @@ export function resolveHarvests(
     }
   }
 
+  // A rounded proportional product can make the rounded aggregate exceed the
+  // available stock by one ulp. Repair only that overdraw, in deterministic
+  // reverse allocation order, before crediting species or recording a total.
+  const ids = Object.keys(realizedHarvests);
+  for (const resource of resources) {
+    const id = resource.def.id;
+    const total = () => ids.reduce((sum, speciesId) => sum + (realizedHarvests[speciesId][id] ?? 0), 0);
+    let used = total();
+    for (let i = ids.length - 1; used > resource.amount && i >= 0; i--) {
+      const allocation = realizedHarvests[ids[i]];
+      const amount = allocation[id] ?? 0;
+      if (amount <= 0) continue;
+      const buffer = Math.max(Number.MIN_VALUE, 2 * Number.EPSILON * amount);
+      allocation[id] = Math.max(0, amount - (used - resource.amount) - buffer);
+      used = total();
+    }
+    if (used > resource.amount) throw new Error("rounded allocation exceeds resource supply");
+  }
+
   return realizedHarvests;
 }

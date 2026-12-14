@@ -3,9 +3,29 @@ import { describe, it, expect, beforeEach } from "vitest";
  * Unit tests for dynamics module
  */
 
-import { updateResources, updateSpeciesPopulation, computeStress } from "@/lib/sim/dynamics";
+import { updateResources, updateSpeciesPopulation, computeStress, resolveHarvests } from "@/lib/sim/dynamics";
+import { createWorldFromPreset } from "@/lib/sim/presets";
 import { ResourceState, PlanetEnv, SpeciesState, SpeciesTraits } from "@/lib/sim/types";
 import { setRNGSeed } from "@/lib/sim/random";
+
+describe("rounded proportional supply", () => {
+  it("never credits more aggregate harvest than the represented stock", () => {
+    const { world } = createWorldFromPreset("two_species_simple_lake", {}, 23);
+    const ids = world.species.map(s => s.traits.id); const resource = world.resources[0];
+    resource.amount = 1.2839161558216947;
+    let oldRuleOverdraws = 0;
+    for (let i = 1; i < 25; i++) for (let j = 1; j < 25; j++) {
+      const a = i / 7, b = j / 13, factor = Math.min(1, resource.amount / (a + b));
+      if (a * factor + b * factor > resource.amount) oldRuleOverdraws++;
+      const allocation = resolveHarvests({ [ids[0]]: { [resource.def.id]: a }, [ids[1]]: { [resource.def.id]: b } }, [resource], world.species, false);
+      const actual = Object.values(allocation).reduce((sum, row) => sum + row[resource.def.id], 0);
+      expect(actual).toBeLessThanOrEqual(resource.amount);
+      expect(allocation[ids[0]][resource.def.id]).toBeLessThanOrEqual(a);
+      expect(allocation[ids[1]][resource.def.id]).toBeLessThanOrEqual(b);
+    }
+    expect(oldRuleOverdraws).toBeGreaterThan(0);
+  });
+});
 
 describe("updateResources", () => {
   beforeEach(() => {

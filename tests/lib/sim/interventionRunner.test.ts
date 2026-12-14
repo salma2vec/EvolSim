@@ -18,4 +18,15 @@ describe("paired fixed-policy intervention runner", () => {
     expect(capped.populations).toEqual(baseline.populations);
     await expect(runIntervention(p, 12, "cooperative", "mild", "none")).rejects.toThrow();
   });
+  it("does not report growth or shocks after irreversible collapse", async () => {
+    const run = await runIntervention({ ...protocol, horizon: 80 }, 11, "defector", "mild", "none");
+    let checked = 0;
+    for (let step = 1; step < run.resources.length; step++) for (let r = 0; r < run.initialResources.length; r++) {
+      const prior = run.resources[step - 1][r], next = run.resources[step][r];
+      if (prior[1] === 1) {
+        expect(next[4]).toBe(Math.max(0, prior[0] - next[2])); checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
 });

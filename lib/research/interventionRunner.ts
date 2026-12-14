@@ -65,8 +65,10 @@ export async function runIntervention(input: InterventionProtocol, seed: number,
           const id = before.def.id; const env = envelopes[id]; const draw = draws[id];
           const harvest = record.totalHarvest[id] ?? 0;
           const allocated = Object.values(record.allocated).reduce((sum, h) => sum + (h[id] ?? 0), 0);
-          const lower = before.amount + before.def.regenRate * before.amount * (1 - before.amount / before.def.capacityK)
-            - harvest * (1 + env.harvestBound) - env.shockBound;
+          const lower = before.collapsed ? Math.max(0, before.amount - harvest)
+            : Math.min(1.1 * before.def.capacityK, Math.max(0,
+              before.amount + before.def.regenRate * before.amount * (1 - before.amount / before.def.capacityK)
+              - harvest * (1 + env.harvestBound) - env.shockBound));
           return [record.after[index].amount, record.after[index].collapsed ? 1 : 0, harvest, allocated, lower,
             before.collapsed || (draw.harvestFactor <= 1 + env.harvestBound && draw.shock >= -env.shockBound) ? 1 : 0];
         }));

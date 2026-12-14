@@ -23,5 +23,7 @@ describe("independent resource accounting", () => {
     const after = updateResources([structuredClone(before)], { food: 10 }, planet, {}, 0, { food: draw })[0];
     expect(auditResourceTransition({ before, after, nominalHarvest: 10, draw })).toMatchObject({ valid: true, nominalHarvest: 10, physicalDepletion: 12, executionGap: 2 });
     expect(auditResourceTransition({ before, after: { ...after, collapsed: true }, nominalHarvest: 10, draw }).valid).toBe(false);
+    const empty = resource(0, true);
+    expect(auditResourceTransition({ before: empty, after: { ...empty, amount: -1e-12 }, nominalHarvest: 0, draw }).valid).toBe(false);
   });
 });

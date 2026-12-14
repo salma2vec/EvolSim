@@ -15,6 +15,7 @@ export function auditResourceTransition(entry: ResourceTransition) {
     const { capacityK: k, regenRate: g, collapseThreshold: threshold } = before.def;
     if (![k, g, threshold, before.amount, after.amount, harvest, draw.harvestFactor, draw.shock].every(Number.isFinite) ||
         k <= 0 || g < 0 || g > 1 || threshold < 0 || threshold > k || before.amount < 0 || before.amount > 1.1 * k ||
+        after.amount < 0 || after.amount > 1.1 * k ||
         harvest < 0 || harvest > before.amount + 1e-10 * Math.max(k, 1) || draw.harvestFactor < 0 ||
         typeof before.collapsed !== "boolean" || typeof after.collapsed !== "boolean") return fail("invalid transition domain");
     if (JSON.stringify(before.def) !== JSON.stringify(after.def)) return fail("resource definition changed");
